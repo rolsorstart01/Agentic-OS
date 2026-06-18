@@ -1,0 +1,9 @@
+{
+  "name": "trading",
+  "version": "0.1.0",
+  "description": "Financial market data fetcher and strategy backtesting sandbox",
+  "requiredEnvVars": ["ALPHA_VANTAGE_KEY"],
+  "capabilities": ["trading"],
+  "hasApiRoutes": true,
+  "hasClientPage": true
+}

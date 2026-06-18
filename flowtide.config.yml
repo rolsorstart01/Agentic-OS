@@ -1,0 +1,62 @@
+flowtide:
+  version: "1.0"
+  name: "My Flowtide OS"
+
+orchestrator:
+  port: 3001
+  host: "0.0.0.0"
+  database:
+    path: "./data/flowtide.db"
+  redis:
+    url: "${REDIS_URL}"
+
+worker:
+  orchestratorUrl: "${ORCHESTRATOR_WS_URL}"
+  joinToken: "${WORKER_JOIN_TOKEN}"
+  ollama:
+    baseUrl: "http://localhost:11434"
+    defaultModel: "llama3.1:8b"
+  maxConcurrentTasks: 2
+  puppeteer:
+    timeout: 45000
+    headless: true
+
+agents:
+  manager:
+    model: "llama3.1:8b"
+    fallbackModel: "anthropic/claude-sonnet-4-6"
+    maxContextTokens: 8192
+    memoryTopK: 10
+  developer:
+    model: "qwen2.5-coder:7b"
+    fallbackModel: "anthropic/claude-sonnet-4-6"
+    allowedPaths:
+      - "./projects"
+    requireConfirmationForWrite: true
+    requireConfirmationForTerminal: true
+
+memory:
+  graphPath: "./data/memory.db"
+  vectorPath: "./data/chroma"
+  embeddingModel: "nomic-embed-text"
+  idleFlushMinutes: 5
+  vectorTtlDays: 90
+
+plugins:
+  github:
+    enabled: false
+    token: "${GITHUB_TOKEN}"
+  obsidian:
+    enabled: false
+    vaultPath: "${OBSIDIAN_VAULT_PATH}"
+  trading:
+    enabled: false
+    provider: "alphaVantage"
+    apiKey: "${ALPHA_VANTAGE_KEY}"
+    cronSchedule: "0 2 * * *"
+
+cloud:
+  openrouter:
+    apiKey: "${OPENROUTER_API_KEY}"
+    defaultModel: "anthropic/claude-sonnet-4-6"
+    budgetLimitUsdPerDay: 5.00

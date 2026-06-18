@@ -1,0 +1,9 @@
+{
+  "name": "github",
+  "version": "0.1.0",
+  "description": "GitHub repository management — list repos, manage issues, create PRs",
+  "requiredEnvVars": ["GITHUB_TOKEN"],
+  "capabilities": ["github"],
+  "hasApiRoutes": false,
+  "hasClientPage": true
+}

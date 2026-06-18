@@ -1,0 +1,9 @@
+{
+  "name": "obsidian",
+  "version": "0.1.0",
+  "description": "Obsidian vault sync — read and write markdown notes directly",
+  "requiredEnvVars": ["OBSIDIAN_VAULT_PATH"],
+  "capabilities": ["obsidian"],
+  "hasApiRoutes": false,
+  "hasClientPage": true
+}

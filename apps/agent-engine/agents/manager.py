@@ -1,0 +1,11 @@
+"""Manager Agent — routing, decomposition, model selection."""
+from agents.base import BaseAgent
+from pathlib import Path
+
+SYSTEM_PROMPT = (Path(__file__).parent.parent / "prompts" / "manager_system.txt").read_text()
+
+
+class ManagerAgent(BaseAgent):
+    def __init__(self, ollama_base_url: str):
+        super().__init__(agent_type="manager", ollama_base_url=ollama_base_url)
+        self.system_prompt = SYSTEM_PROMPT
