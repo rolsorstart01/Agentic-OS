@@ -1,20 +1,25 @@
 'use client';
 
-let accessToken: string | null = null;
+const STORAGE_KEY = 'flowtide_token';
+
+let accessToken: string | null =
+  typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
 
 export function setAccessToken(token: string): void {
   accessToken = token;
+  if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, token);
 }
 
 export function clearAccessToken(): void {
   accessToken = null;
+  if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY);
 }
 
 async function refreshToken(): Promise<boolean> {
   const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
   if (!res.ok) return false;
   const data = (await res.json()) as { data: { accessToken: string } };
-  accessToken = data.data.accessToken;
+  setAccessToken(data.data.accessToken);
   return true;
 }
 
@@ -34,6 +39,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
       res = await fetch(path, { ...options, headers, credentials: 'include' });
     } else {
+      clearAccessToken();
       window.location.href = '/login';
       throw new Error('Session expired');
     }

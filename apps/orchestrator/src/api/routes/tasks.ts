@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.middleware.js';
+import { getTaskQueue } from '../../services/queue.js';
 
 const CreateTaskSchema = z.object({
   agentId: z.string().uuid(),
@@ -44,6 +45,19 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
     const worker = app.nodeRegistry.selectWorker(capabilities);
 
     if (!worker) {
+      // Try to queue for retry when a worker comes online
+      const queue = getTaskQueue();
+      if (queue) {
+        await queue.add('pending-task', {
+          taskId, agentId: agent.id, sessionId,
+          workerId: '', model,
+          messages: [{ role: 'user', content: body.data.prompt }],
+        }, { delay: 5000 });
+        return reply.status(202).send({
+          success: true,
+          data: { taskId, sessionId, workerId: null, queued: true },
+        });
+      }
       app.db.prepare("UPDATE tasks SET status = 'error', error = ? WHERE id = ?")
         .run('No available worker nodes with required capabilities', taskId);
       return reply.status(503).send({

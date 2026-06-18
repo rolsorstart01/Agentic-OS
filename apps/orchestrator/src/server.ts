@@ -19,6 +19,10 @@ import { agentRoutes } from './api/routes/agents.js';
 import { taskRoutes } from './api/routes/tasks.js';
 import { nodeRoutes } from './api/routes/nodes.js';
 import { memoryRoutes } from './api/routes/memory.js';
+import { modelRoutes } from './api/routes/models.js';
+import { pluginRoutes } from './api/routes/plugins.js';
+import { seedDefaultAgents } from './services/seed.js';
+import { closeQueue } from './services/queue.js';
 import type Database from 'better-sqlite3';
 
 declare module 'fastify' {
@@ -42,6 +46,7 @@ export async function buildServer() {
   // ─── Database ───────────────────────────────────────────────────────────────
   const db = openDatabase(env.DATABASE_PATH);
   runMigrations(db);
+  seedDefaultAgents(db);
   app.decorate('db', db);
 
   // ─── Services ───────────────────────────────────────────────────────────────
@@ -111,12 +116,15 @@ export async function buildServer() {
   await app.register(taskRoutes, { prefix: '/api/tasks' });
   await app.register(nodeRoutes, { prefix: '/api/nodes' });
   await app.register(memoryRoutes, { prefix: '/api/memory' });
+  await app.register(modelRoutes, { prefix: '/api/models' });
+  await app.register(pluginRoutes, { prefix: '/api/plugins' });
 
   app.get('/health', async () => ({ status: 'ok', timestamp: Date.now() }));
 
   // ─── Graceful shutdown ───────────────────────────────────────────────────────
   const shutdown = async () => {
     await app.close();
+    await closeQueue();
     nodeRegistry.destroy();
     db.close();
     process.exit(0);

@@ -73,7 +73,28 @@ async function handleMessage(envelope: WsEnvelope) {
   }
 
   if (envelope.type === 'TASK_DISPATCH') {
-    const task = envelope.payload as TaskDispatchPayload;
+    const payload = envelope.payload as TaskDispatchPayload & { type?: string; model?: string };
+
+    // MODEL_PULL — pull a model from Ollama registry
+    if (payload.type === 'MODEL_PULL' && payload.model) {
+      console.log(`[worker] Pulling model ${payload.model}...`);
+      try {
+        const { execFile } = await import('child_process');
+        execFile('ollama', ['pull', payload.model], (err, stdout, stderr) => {
+          if (err) {
+            console.error(`[worker] Model pull failed: ${stderr}`);
+          } else {
+            console.log(`[worker] Model ${payload.model} pulled successfully`);
+          }
+        });
+      } catch (err) {
+        console.error('[worker] Failed to invoke ollama pull:', err);
+      }
+      return;
+    }
+
+    // Standard task dispatch
+    const task = payload as TaskDispatchPayload;
     activeTasks++;
 
     await executeTask(

@@ -100,7 +100,7 @@ export type UserRole = 'admin' | 'user';
 
 export interface User {
   id: string;
-  email: string;
+  username: string;
   passwordHash: string;
   role: UserRole;
   createdAt: number;
@@ -113,7 +113,7 @@ export interface AuthTokens {
 
 export interface JwtPayload {
   sub: string;
-  email: string;
+  username: string;
   role: UserRole;
   iat: number;
   exp: number;
