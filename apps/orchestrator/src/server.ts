@@ -121,7 +121,8 @@ export async function buildServer() {
       const envelope = parseEnvelope(raw.toString());
       if (!envelope) return;
       if (!nodeId) {
-        if (envelope.type !== 'NODE_REGISTER') { socket.close(4001, 'Register first'); return; }
+        // Drop anything else until the worker has registered (the join timeout closes idle sockets).
+        if (envelope.type !== 'NODE_REGISTER') return;
         await wsBroker.dispatch(raw.toString(), socket);
         nodeId = wsBroker.getNodeIdForSocket(socket);
         if (nodeId) clearTimeout(joinTimeout);
