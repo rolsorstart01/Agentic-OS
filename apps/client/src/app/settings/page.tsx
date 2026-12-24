@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Header } from '@/components/layout/Header';
-import { Settings, Key, Server, Brain, Shield, ExternalLink } from 'lucide-react';
+import { Settings, Key, Server, Brain, Shield, ExternalLink, UserCog } from 'lucide-react';
+import { AccountData } from '@/components/AccountData';
 
 interface Section {
   icon: React.ElementType;
@@ -36,7 +37,7 @@ export default function SettingsPage() {
       items: [
         { label: 'JWT algorithm', description: 'RS256 — asymmetric, nodes only need public key', value: 'RS256', type: 'info' },
         { label: 'Access token TTL', description: 'Short-lived bearer tokens', value: '15 minutes', type: 'info' },
-        { label: 'Refresh token TTL', description: 'httpOnly cookie, rotated on use', value: '7 days', type: 'info' },
+        { label: 'Refresh token TTL', description: 'httpOnly cookie, revoked on sign-out', value: '7 days', type: 'info' },
       ],
     },
     {
@@ -86,6 +87,20 @@ export default function SettingsPage() {
               </div>
             </div>
           ))}
+
+          {/* Your data: export and account deletion */}
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <UserCog className="w-5 h-5 text-slate-400" />
+              <h2 className="text-white font-medium">Your data</h2>
+            </div>
+            <AccountData />
+            <p className="text-slate-600 text-xs mt-2">
+              <a href="/privacy" className="hover:text-slate-400">Privacy Policy</a>
+              {' · '}
+              <a href="/terms" className="hover:text-slate-400">Terms</a>
+            </p>
+          </div>
 
           {/* Config file hint */}
           <div className="bg-amber-500/5 border border-amber-500/20 rounded-xl p-5">

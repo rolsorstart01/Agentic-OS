@@ -2,13 +2,21 @@ import type { WebSocket } from 'ws';
 import type { WsEnvelope, NodeRegisterPayload, NodeHeartbeatPayload } from '@flowtide/shared-types';
 import type { WsBroker } from '../broker.js';
 import type { NodeRegistry } from '../../services/node-registry.js';
+import { createHash, timingSafeEqual } from 'crypto';
 import { env } from '../../config/env.js';
+
+// Constant-time comparison so the join token can't be guessed from response timing.
+function tokenMatches(given: unknown): boolean {
+  const a = createHash('sha256').update(String(given ?? '')).digest();
+  const b = createHash('sha256').update(env.WORKER_JOIN_TOKEN).digest();
+  return timingSafeEqual(a, b);
+}
 
 export function registerNodeHandlers(broker: WsBroker, registry: NodeRegistry): void {
   broker.on('NODE_REGISTER', async (envelope: WsEnvelope, ws: WebSocket) => {
     const payload = envelope.payload as NodeRegisterPayload;
 
-    if (payload.joinToken !== env.WORKER_JOIN_TOKEN) {
+    if (!tokenMatches(payload?.joinToken)) {
       ws.send(JSON.stringify({ type: 'AUTH_FAIL', payload: { reason: 'Invalid join token' } }));
       ws.close(4001, 'Invalid join token');
       return;

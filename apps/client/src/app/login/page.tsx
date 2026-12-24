@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api';
+import { api, setAccessToken } from '@/lib/api';
 import { Zap, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
@@ -43,7 +43,7 @@ export default function LoginPage() {
         : { username: form.username, password: form.password };
 
       const data = await api.post<{ data: { accessToken: string } }>(endpoint, body);
-      localStorage.setItem('flowtide_token', data.data.accessToken);
+      setAccessToken(data.data.accessToken);
       router.push('/');
     } catch (err: unknown) {
       if (err instanceof Error) {
@@ -168,6 +168,11 @@ export default function LoginPage() {
 
         <p className="text-center text-slate-700 text-xs mt-6">
           Flowtide OS — self-hosted agentic operating system
+        </p>
+        <p className="text-center text-slate-600 text-xs mt-2">
+          <a href="/terms" className="hover:text-slate-400">Terms</a>
+          {' · '}
+          <a href="/privacy" className="hover:text-slate-400">Privacy</a>
         </p>
       </div>
     </div>

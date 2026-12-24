@@ -1,6 +1,7 @@
 """Flowtide OS Agent Engine — FastAPI sidecar for LangGraph agent execution."""
 from __future__ import annotations
 import asyncio
+import hmac
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -27,7 +28,10 @@ configure_allowed_paths(settings.developer_allowed_paths if hasattr(settings, 'd
 
 
 def _verify_internal(x_internal_secret: str = Header(alias="X-Internal-Secret")) -> None:
-    if x_internal_secret != settings.agent_engine_secret:
+    # Constant-time comparison so the secret can't be guessed from response timing.
+    if not hmac.compare_digest(
+        (x_internal_secret or "").encode(), settings.agent_engine_secret.encode()
+    ):
         raise HTTPException(status_code=403, detail="Forbidden")
 
 

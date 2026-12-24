@@ -2,9 +2,11 @@ node_modules/
 dist/
 .next/
 .turbo/
+# Environment files hold secrets. Only .env.example is tracked.
+.env
+.env.*
 *.env
-.env.local
-.env.production
+!.env.example
 data/
 keys/
 __pycache__/

@@ -6,9 +6,9 @@ import { requireAuth } from '../middleware/auth.middleware.js';
 const CreateNodeSchema = z.object({
   label: z.string().min(1).max(200),
   type: z.enum(['concept', 'entity', 'preference', 'fact']),
-  content: z.string().min(1),
-  agentId: z.string().optional(),
-  sessionId: z.string().optional(),
+  content: z.string().min(1).max(20_000),
+  agentId: z.string().max(100).optional(),
+  sessionId: z.string().max(100).optional(),
 });
 
 const CreateEdgeSchema = z.object({
@@ -23,8 +23,10 @@ export async function memoryRoutes(app: FastifyInstance): Promise<void> {
 
   // GET /api/memory/search?q=&limit=
   app.get<{ Querystring: { q: string; limit?: number } }>('/search', async (request, reply) => {
-    const { q, limit = 20 } = request.query;
+    const { q } = request.query;
+    const limit = Math.min(Math.max(Number(request.query.limit) || 20, 1), 100);
     if (!q?.trim()) return reply.send({ success: true, data: [] });
+    if (q.length > 200) return reply.status(400).send({ success: false, error: 'Query too long' });
 
     const rows = app.db.prepare(`
       SELECT n.* FROM memory_nodes n
@@ -40,7 +42,7 @@ export async function memoryRoutes(app: FastifyInstance): Promise<void> {
     '/nodes/:id/neighbors',
     async (request, reply) => {
       const { id } = request.params;
-      const hops = Math.min(request.query.hops ?? 2, 3);
+      const hops = Math.min(Math.max(Number(request.query.hops) || 2, 1), 3);
 
       const visited = new Set<string>([id]);
       const queue = [id];

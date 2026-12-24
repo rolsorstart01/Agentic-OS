@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { restoreSession } from '@/lib/api';
 import { CommandPalette } from '@/components/CommandPalette';
 
-const PUBLIC_PATHS = ['/login'];
+const PUBLIC_PATHS = ['/login', '/terms', '/privacy'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -12,14 +13,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('flowtide_token');
     const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
-
-    if (!token && !isPublic) {
-      router.replace('/login');
-    } else {
+    if (isPublic) {
       setReady(true);
+      return;
     }
+    let cancelled = false;
+    // The access token lives in memory, so after a reload ask the server for a new one.
+    restoreSession().then((ok) => {
+      if (cancelled) return;
+      if (ok) setReady(true);
+      else router.replace('/login');
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [pathname, router]);
 
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));

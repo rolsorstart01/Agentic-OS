@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.middleware.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 
-const PullSchema = z.object({ model: z.string().min(1) });
+// Ollama model names look like llama3.1:8b or org/model:tag.
+const PullSchema = z.object({ model: z.string().min(1).max(200).regex(/^[\w.\-/:]+$/) });
 
 export async function modelRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('onRequest', requireAuth);
@@ -25,7 +26,7 @@ export async function modelRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // POST /api/models/pull — broadcast pull request to all online workers
-  app.post('/pull', async (request, reply) => {
+  app.post('/pull', { preHandler: requireAdmin }, async (request, reply) => {
     const body = PullSchema.safeParse(request.body);
     if (!body.success) return reply.status(400).send({ success: false, error: body.error.flatten() });
 

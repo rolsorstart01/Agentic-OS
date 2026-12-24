@@ -44,6 +44,11 @@ export class WsBroker {
     return true;
   }
 
+  getNodeIdForSocket(ws: WebSocket): string | null {
+    for (const [nodeId, socket] of this.nodeConnections) if (socket === ws) return nodeId;
+    return null;
+  }
+
   getConnectedNodeIds(): string[] {
     return Array.from(this.nodeConnections.keys());
   }
