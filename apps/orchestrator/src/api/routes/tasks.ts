@@ -6,17 +6,18 @@ import { getTaskQueue } from '../../services/queue.js';
 
 const CreateTaskSchema = z.object({
   agentId: z.string().uuid(),
-  prompt: z.string().min(1),
-  model: z.string().optional(),
+  prompt: z.string().min(1).max(50_000),
+  model: z.string().max(200).optional(),
   fallbackToCloud: z.boolean().default(false),
-  sessionId: z.string().optional(),
+  sessionId: z.string().max(100).optional(),
 });
 
 export async function taskRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('onRequest', requireAuth);
 
   // POST /api/tasks — submit a new task
-  app.post('/', async (request, reply) => {
+  // Each task runs an LLM (and maybe a paid cloud model), so cap how fast one IP can start them.
+  app.post('/', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
     const body = CreateTaskSchema.safeParse(request.body);
     if (!body.success) {
       return reply.status(400).send({ success: false, error: body.error.flatten() });
@@ -110,7 +111,10 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
 
   // GET /api/tasks/:id
   app.get<{ Params: { id: string } }>('/:id', async (request, reply) => {
-    const task = app.db.prepare('SELECT * FROM tasks WHERE id = ?').get(request.params.id);
+    // Only the user who created a task can read it.
+    const task = app.db
+      .prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?')
+      .get(request.params.id, request.user.sub);
     if (!task) return reply.status(404).send({ success: false, error: 'Task not found' });
     return reply.send({ success: true, data: task });
   });
@@ -119,7 +123,9 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
   app.get<{
     Querystring: { status?: string; agentId?: string; limit?: number; offset?: number };
   }>('/', async (request, reply) => {
-    const { status, agentId, limit = 50, offset = 0 } = request.query;
+    const { status, agentId } = request.query;
+    const limit = Math.min(Math.max(Number(request.query.limit) || 50, 1), 200);
+    const offset = Math.max(Number(request.query.offset) || 0, 0);
     let query = 'SELECT * FROM tasks WHERE user_id = ?';
     const params: unknown[] = [request.user.sub];
 

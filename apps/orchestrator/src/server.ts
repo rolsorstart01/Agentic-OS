@@ -58,9 +58,23 @@ export async function buildServer() {
   app.decorate('wsBroker', wsBroker);
 
   // ─── Plugins ────────────────────────────────────────────────────────────────
+  // In production only the origins listed in CORS_ORIGIN (comma-separated) may call the API.
+  const corsOrigins = (process.env['CORS_ORIGIN'] ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   await app.register(fastifyCors, {
-    origin: env.NODE_ENV === 'development' ? true : process.env['CORS_ORIGIN'] ?? false,
+    origin: env.NODE_ENV === 'development' ? true : corsOrigins.length ? corsOrigins : false,
     credentials: true,
+  });
+
+  // Security headers on every API response.
+  app.addHook('onSend', async (request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    if (request.protocol === 'https' || request.headers['x-forwarded-proto'] === 'https') {
+      reply.header('Strict-Transport-Security', 'max-age=31536000');
+    }
+    if (request.url.startsWith('/api/auth')) reply.header('Cache-Control', 'no-store');
   });
 
   await app.register(fastifyRateLimit, { max: 100, timeWindow: '1 minute' });

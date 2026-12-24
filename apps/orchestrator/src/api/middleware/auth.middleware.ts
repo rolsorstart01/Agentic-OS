@@ -17,6 +17,7 @@ export async function requireAuth(request: FastifyRequest, reply: FastifyReply):
 
 export async function requireAdmin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   await requireAuth(request, reply);
+  if (reply.sent) return;
   if (request.user?.role !== 'admin') {
     await reply.status(403).send({ success: false, error: 'Forbidden', code: 'ADMIN_REQUIRED' });
   }

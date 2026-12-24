@@ -1,16 +1,16 @@
 import type { FastifyInstance } from 'fastify';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
-import { requireAuth } from '../middleware/auth.middleware.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.middleware.js';
 
 const CreateAgentSchema = z.object({
   name: z.string().min(1).max(100),
   type: z.enum(['manager', 'developer', 'custom']),
-  model: z.string(),
-  fallbackModel: z.string(),
-  systemPrompt: z.string(),
-  capabilities: z.array(z.string()).default([]),
-  maxContextTokens: z.number().default(8192),
+  model: z.string().min(1).max(200),
+  fallbackModel: z.string().max(200),
+  systemPrompt: z.string().max(20_000),
+  capabilities: z.array(z.string().max(100)).max(50).default([]),
+  maxContextTokens: z.number().int().min(256).max(1_000_000).default(8192),
   requireConfirmation: z.boolean().default(true),
 });
 
@@ -31,7 +31,8 @@ export async function agentRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // POST /api/agents
-  app.post('/', async (request, reply) => {
+  // Changing agents (their prompts, models and tools) is admin-only.
+  app.post('/', { preHandler: requireAdmin }, async (request, reply) => {
     const body = CreateAgentSchema.safeParse(request.body);
     if (!body.success) {
       return reply.status(400).send({ success: false, error: body.error.flatten() });
@@ -53,7 +54,7 @@ export async function agentRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // PATCH /api/agents/:id
-  app.patch<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  app.patch<{ Params: { id: string } }>('/:id', { preHandler: requireAdmin }, async (request, reply) => {
     const existing = app.db.prepare('SELECT * FROM agents WHERE id = ?').get(request.params.id);
     if (!existing) return reply.status(404).send({ success: false, error: 'Agent not found' });
 
@@ -85,7 +86,7 @@ export async function agentRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // DELETE /api/agents/:id
-  app.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  app.delete<{ Params: { id: string } }>('/:id', { preHandler: requireAdmin }, async (request, reply) => {
     const result = app.db.prepare('DELETE FROM agents WHERE id = ?').run(request.params.id);
     if (result.changes === 0) return reply.status(404).send({ success: false, error: 'Agent not found' });
     return reply.send({ success: true });
