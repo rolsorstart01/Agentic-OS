@@ -1,26 +1,45 @@
 'use client';
 
-const STORAGE_KEY = 'flowtide_token';
+// The short-lived access token is kept in memory only, never in localStorage, so a
+// script injected into the page can't read it from storage. After a reload the app
+// gets a fresh one from /api/auth/refresh, which uses the HttpOnly refresh cookie.
+let accessToken: string | null = null;
 
-let accessToken: string | null =
-  typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+// Remove the token older versions stored in localStorage.
+if (typeof window !== 'undefined') localStorage.removeItem('flowtide_token');
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
 
 export function setAccessToken(token: string): void {
   accessToken = token;
-  if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, token);
 }
 
 export function clearAccessToken(): void {
   accessToken = null;
-  if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY);
 }
 
 async function refreshToken(): Promise<boolean> {
-  const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
-  if (!res.ok) return false;
-  const data = (await res.json()) as { data: { accessToken: string } };
-  setAccessToken(data.data.accessToken);
-  return true;
+  try {
+    const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { data: { accessToken: string } };
+    setAccessToken(data.data.accessToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Used on page load: true if the refresh cookie still gives us a session.
+export async function restoreSession(): Promise<boolean> {
+  return accessToken ? true : refreshToken();
+}
+
+export async function logout(): Promise<void> {
+  clearAccessToken();
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => undefined);
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -33,7 +52,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   let res = await fetch(path, { ...options, headers, credentials: 'include' });
 
-  if (res.status === 401) {
+  if (res.status === 401 && !/^\/api\/auth\/(login|setup|refresh|logout)\b/.test(path)) {
     const refreshed = await refreshToken();
     if (refreshed) {
       if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
