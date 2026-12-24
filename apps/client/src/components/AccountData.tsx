@@ -55,7 +55,7 @@ export function AccountData() {
           <div>
             <p className="text-white text-sm font-medium">Delete my account</p>
             <p className="text-slate-500 text-xs">
-              Permanently deletes your account, your tasks and their memory. This cannot be undone.
+              Permanently deletes your account, your tasks and their memory notes. Vector embeddings expire on their own. This cannot be undone.
             </p>
           </div>
           {!confirming && (
